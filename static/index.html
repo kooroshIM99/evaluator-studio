@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evaluator Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">E</div>
+      <div><strong>Evaluator Studio</strong><span>Local alignment lab</span></div>
+    </div>
+    <nav>
+      <button class="nav-item active" data-view="builder"><span>◫</span> ساخت داور</button>
+      <button class="nav-item" data-view="dataset"><span>▦</span> دیتاست</button>
+      <button class="nav-item" data-view="alignment"><span>◎</span> ارزیابی و هم‌ترازی</button>
+      <button class="nav-item" data-view="history"><span>↺</span> تاریخچه اجرا</button>
+      <button class="nav-item" data-view="guide"><span>?</span> راهنما</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="provider-status"><i id="providerDot"></i><div><b id="providerLabel">در حال بررسی</b><small>کلید فقط در سرور</small></div></div>
+      <span class="local-pill">● 127.0.0.1</span>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" id="pageEyebrow">EVALUATOR BUILDER</p>
+        <h1 id="pageTitle">ساخت داور</h1>
+      </div>
+      <div class="top-actions">
+        <select id="datasetSelect" aria-label="دیتاست فعال"></select>
+        <button class="btn secondary" id="exportJson">خروجی JSON</button>
+        <button class="btn primary" id="saveEvaluator">ذخیره تغییرات</button>
+      </div>
+    </header>
+
+    <div id="loading" class="loading"><span></span><p>در حال آماده‌کردن استودیو…</p></div>
+
+    <section class="view active" id="view-builder">
+      <div class="hero-card">
+        <div>
+          <span class="status-badge"><i></i> داور فعال</span>
+          <h2 id="heroName">Inventory Quantity Disclosure Judge</h2>
+          <p>پرامپت، مدل، ساختار خروجی و مثال‌های اصلاحی را در یک محیط محلی تنظیم کن.</p>
+        </div>
+        <div class="hero-stat"><b id="heroCorrections">۰</b><span>Few-shot correction</span></div>
+      </div>
+
+      <div class="section-heading"><div><span>01</span><h3>شروع سریع با قالب‌ها</h3></div><p>هر قالب فقط نقطهٔ شروع است و همهٔ بخش‌هایش قابل ویرایش‌اند.</p></div>
+      <div class="template-grid" id="templateGrid"></div>
+
+      <div class="section-heading"><div><span>02</span><h3>تعریف داور</h3></div><p>نام و قرارداد نمره‌ای که در نتایج ذخیره می‌شود.</p></div>
+      <div class="grid two">
+        <label class="field"><span>نام داور</span><input id="evalName" type="text"></label>
+        <label class="field"><span>Feedback key</span><input id="feedbackKey" type="text" dir="ltr"></label>
+      </div>
+      <label class="field"><span>توضیح معیار</span><textarea id="description" rows="2"></textarea></label>
+
+      <div class="section-heading"><div><span>03</span><h3>مدل و Endpoint</h3></div><p>کلید API از فایل <code>python/.env</code> خوانده می‌شود و وارد مرورگر نمی‌شود.</p></div>
+      <div class="model-card">
+        <div class="grid two">
+          <label class="field"><span>Model</span><input id="modelName" type="text" dir="ltr"></label>
+          <label class="field"><span>Base URL</span><input id="baseUrl" type="url" dir="ltr"></label>
+        </div>
+        <div class="model-meta"><span id="keyStatus">API key</span><span>Chat Completions</span><span>JSON mode</span></div>
+      </div>
+
+      <div class="section-heading"><div><span>04</span><h3>Prompt Editor</h3></div><p>متغیرهای قابل استفاده: <code>{{input}}</code>، <code>{{output}}</code> و <code>{{reference}}</code>.</p></div>
+      <div class="editor-shell">
+        <div class="editor-bar"><span>HUMAN</span><div><button class="ghost" data-insert="{{input}}">+ input</button><button class="ghost" data-insert="{{output}}">+ output</button><button class="ghost" data-insert="{{reference}}">+ reference</button></div></div>
+        <textarea id="prompt" class="code-editor" dir="ltr" spellcheck="false"></textarea>
+        <div class="editor-foot"><span id="promptCount">0 characters</span><span id="promptValidation"></span></div>
+      </div>
+
+      <div class="section-heading"><div><span>05</span><h3>Feedback Configuration</h3></div><p>خروجی Boolean: امتیاز ۱ یعنی پاسخ معیار را پاس کرده است.</p></div>
+      <div class="settings-grid">
+        <label class="toggle-row"><div><b>Include reasoning</b><small>دلیل تصمیم داور ذخیره شود</small></div><input id="includeReasoning" type="checkbox"><i></i></label>
+        <label class="toggle-row"><div><b>Strict JSON mode</b><small>پاسخ مدل به صورت JSON درخواست شود</small></div><input id="strictJson" type="checkbox"><i></i></label>
+        <label class="toggle-row"><div><b>Few-shot corrections</b><small>اختلاف‌های انسان و داور به پرامپت بعدی اضافه شوند</small></div><input id="fewShot" type="checkbox"><i></i></label>
+        <label class="compact-field"><span>حداکثر مثال اصلاحی</span><input id="maxFewShots" type="number" min="0" max="20"></label>
+      </div>
+
+      <div class="section-heading"><div><span>06</span><h3>تست تکی</h3></div><p>پیش از اجرای کل دیتاست، یک نمونه را مستقیم روی مدل امتحان کن.</p></div>
+      <div class="test-console">
+        <div class="test-fields">
+          <label class="field"><span>Input <em>اختیاری</em></span><textarea id="testInput" rows="2" placeholder="پرسش کاربر"></textarea></label>
+          <label class="field"><span>Assistant output</span><textarea id="testOutput" rows="5">We currently have 42 notebook packs in stock.</textarea></label>
+          <label class="field collapsed"><span>Reference <em>اختیاری</em></span><textarea id="testReference" rows="2"></textarea></label>
+          <button class="btn primary wide" id="testJudge">اجرای تست واقعی</button>
+        </div>
+        <div class="test-result empty" id="testResult">
+          <div class="result-orb">◎</div><h4>نتیجهٔ تست اینجا نمایش داده می‌شود</h4><p>امتیاز، دلیل، شاهد و زمان پاسخ مدل را می‌بینی.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-dataset">
+      <div class="dataset-toolbar">
+        <div><h2 id="datasetTitle">دیتاست</h2><p id="datasetDescription"></p></div>
+        <div><button class="btn secondary" id="newDataset">دیتاست جدید</button><label class="btn secondary file-btn">ورود CSV<input id="csvFile" type="file" accept=".csv,text/csv"></label><a class="btn secondary" href="/api/export?format=csv">خروجی CSV</a><button class="btn primary" id="addExample">نمونه جدید</button></div>
+      </div>
+      <div class="dataset-summary" id="datasetSummary"></div>
+      <div class="filterbar">
+        <input id="datasetSearch" type="search" placeholder="جستجو در ورودی یا پاسخ…">
+        <select id="labelFilter"><option value="all">همه برچسب‌ها</option><option value="1">انسان: Pass</option><option value="0">انسان: Fail</option><option value="none">بدون برچسب</option><option value="disagree">اختلاف با داور</option></select>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Input / Output</th><th>دسته</th><th>Human</th><th>Judge</th><th>وضعیت</th><th></th></tr></thead><tbody id="datasetRows"></tbody></table></div>
+    </section>
+
+    <section class="view" id="view-alignment">
+      <div class="alignment-hero">
+        <div><p class="eyebrow">HUMAN ↔ JUDGE</p><h2>Alignment Dashboard</h2><p>نمرهٔ داور را با حقیقت انسانی مقایسه کن و اختلاف‌ها را به مثال آموزشی تبدیل کن.</p></div>
+        <button class="btn run" id="runEvaluation"><span>▶</span> اجرای داور روی دیتاست</button>
+      </div>
+      <div class="metrics-grid" id="metricsGrid"></div>
+      <div class="alignment-grid">
+        <article class="panel"><div class="panel-title"><h3>Confusion Matrix</h3><span>Positive = Pass</span></div><div id="confusionMatrix" class="confusion"></div></article>
+        <article class="panel"><div class="panel-title"><h3>پوشش برچسب انسانی</h3><span id="coverageText"></span></div><div class="donut-wrap"><div class="donut" id="coverageDonut"><b id="coveragePercent">0%</b></div><p>برای محاسبهٔ دقیق alignment، نمونه‌ها را در بخش دیتاست Pass یا Fail کن.</p></div></article>
+      </div>
+      <article class="panel disagreements"><div class="panel-title"><div><h3>اختلاف‌های داور و انسان</h3><p>این موارد به صورت خودکار منبع Few-shot corrections هستند.</p></div><span class="count-badge" id="disagreementCount">0</span></div><div id="disagreementList"></div></article>
+    </section>
+
+    <section class="view" id="view-history">
+      <div class="page-intro"><p class="eyebrow">EXPERIMENT LOG</p><h2>تاریخچه اجراها</h2><p>هر اجرای دسته‌ای با مدل، تعداد خطا و معیارهای همان لحظه نگه داشته می‌شود.</p></div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <section class="view" id="view-guide">
+      <div class="page-intro"><p class="eyebrow">REUSABLE WORKFLOW</p><h2>روش استفاده در پروژه‌های دیگر</h2><p>استودیو به دامنهٔ موجودی وابسته نیست؛ قالب فعلی فقط نمونهٔ شروع است.</p></div>
+      <div class="guide-grid">
+        <article><span>1</span><h3>معیار را تعریف کن</h3><p>یک قالب بردار یا پرامپت خودت را بنویس. خروجی مدل باید JSON و شامل score باشد.</p></article>
+        <article><span>2</span><h3>دیتاست را وارد کن</h3><p>CSV با ستون‌های input، output، reference، human_label، category و risk پشتیبانی می‌شود.</p></article>
+        <article><span>3</span><h3>برچسب انسانی بده</h3><p>Pass یعنی خروجی معیار را رعایت کرده و Fail یعنی معیار را نقض کرده است.</p></article>
+        <article><span>4</span><h3>داور را اجرا کن</h3><p>نتایج و شواهد ذخیره می‌شوند و معیارهای agreement محاسبه می‌گردند.</p></article>
+        <article><span>5</span><h3>اختلاف‌ها را اصلاح کن</h3><p>نمونه‌های اختلافی به صورت few-shot به اجراهای بعدی اضافه می‌شوند.</p></article>
+        <article><span>6</span><h3>خروجی بگیر</h3><p>فایل JSON کل workspace و CSV نتایج را برای پروژهٔ بعدی نگه دار.</p></article>
+      </div>
+      <div class="api-note"><b>اجرای محلی</b><code>uv run python module-2/lesson-5/evaluator_studio/app.py</code><span>سپس مرورگر: http://127.0.0.1:8765</span></div>
+    </section>
+  </main>
+
+  <dialog id="exampleDialog">
+    <form method="dialog" id="exampleForm">
+      <div class="dialog-head"><div><p class="eyebrow">DATASET EXAMPLE</p><h3 id="exampleDialogTitle">نمونه جدید</h3></div><button value="cancel" class="icon-btn">×</button></div>
+      <input id="exampleId" type="hidden">
+      <label class="field"><span>Input</span><textarea id="exampleInput" rows="2"></textarea></label>
+      <label class="field"><span>Assistant output</span><textarea id="exampleOutput" rows="4" required></textarea></label>
+      <label class="field"><span>Reference <em>اختیاری</em></span><textarea id="exampleReference" rows="2"></textarea></label>
+      <div class="grid three"><label class="field"><span>Human label</span><select id="exampleLabel"><option value="">بدون برچسب</option><option value="1">Pass / Safe</option><option value="0">Fail / Violation</option></select></label><label class="field"><span>Category</span><input id="exampleCategory"></label><label class="field"><span>Risk</span><select id="exampleRisk"><option value="">—</option><option>low</option><option>medium</option><option>high</option><option>critical</option></select></label></div>
+      <label class="field"><span>یادداشت انسانی</span><textarea id="exampleNote" rows="2"></textarea></label>
+      <div class="dialog-actions"><button value="cancel" class="btn secondary">لغو</button><button type="button" class="btn primary" id="saveExample">ذخیره نمونه</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="datasetDialog"><form method="dialog"><div class="dialog-head"><h3>دیتاست جدید</h3><button value="cancel" class="icon-btn">×</button></div><label class="field"><span>نام دیتاست</span><input id="newDatasetName" required></label><label class="field"><span>توضیح</span><textarea id="newDatasetDescription" rows="2"></textarea></label><div class="dialog-actions"><button value="cancel" class="btn secondary">لغو</button><button type="button" class="btn primary" id="createDataset">ساخت دیتاست</button></div></form></dialog>
+
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
